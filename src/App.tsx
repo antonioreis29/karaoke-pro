@@ -9,6 +9,7 @@ import { QueuePanel } from './components/QueuePanel';
 import { UpdateBadge } from './components/UpdateBadge';
 import { applyVolume, openAudience, seekBy, stop, toggle } from './player/engine';
 import { restoreMics } from './player/mics';
+import { useFileWatcher } from './filecheck';
 import { usePhoneWatcher } from './phone';
 import './player/ytcheck';
 import { fail, getState, loadAll, onAccent, setSongs, setState, toast, updateSettings, useApp } from './store';
@@ -142,11 +143,24 @@ export function App() {
     if (booted.current) return;
     booted.current = true;
     loadAll()
-      .then(restoreMics)
+      .then(() => {
+        restoreMics();
+        // o app acabou de abrir com um backup restaurado
+        // (uma vez só: recarregar a tela não repete o aviso)
+        api
+          .backups()
+          .then((b) => {
+            if (!b.restored || sessionStorage.getItem('kp-restored-shown')) return;
+            sessionStorage.setItem('kp-restored-shown', '1');
+            toast('Backup restaurado. Os dados anteriores ficaram guardados em Configurações › Backup.', 'ok');
+          })
+          .catch(() => undefined);
+      })
       .catch((e) => setError(e.message));
   }, []);
   useImportWatcher();
   usePhoneWatcher();
+  useFileWatcher();
   useShortcuts();
   useEffect(() => applyVolume(), [settings.masterVolume]);
 

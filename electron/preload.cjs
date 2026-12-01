@@ -13,6 +13,10 @@ contextBridge.exposeInMainWorld('kpDesktop', {
   // atualização automática pelo GitHub Releases
   updateStatus: () => ipcRenderer.invoke('kp:update-status'),
   checkUpdate: () => ipcRenderer.invoke('kp:update-check'),
+  // show sem interrupções e backup
+  keepAwake: () => ipcRenderer.invoke('kp:keep-awake'),
+  relaunch: () => ipcRenderer.invoke('kp:relaunch'),
+  openBackups: () => ipcRenderer.invoke('kp:open-backups'),
   installUpdate: () => ipcRenderer.invoke('kp:update-install'),
   onUpdate: (cb) => {
     const fn = (_e, u) => cb(u);

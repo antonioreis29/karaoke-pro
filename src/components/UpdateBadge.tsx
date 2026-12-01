@@ -63,11 +63,16 @@ function statusText(u: UpdateInfo): string {
 export function AboutSection() {
   const u = useUpdate();
   const busy = u?.state === 'checking' || u?.state === 'downloading';
+  const [awake, setAwake] = useState(false);
+  useEffect(() => {
+    window.kpDesktop?.keepAwake?.().then(setAwake).catch(() => undefined);
+  }, []);
   return (
     <div className="about">
       <div className="about-version">
         Karaoke Pro <b>versão {u?.current || APP_VERSION}</b>
       </div>
+      {awake && <p className="about-status">Enquanto o app está aberto, o Windows não apaga a tela nem suspende o computador.</p>}
       {u?.enabled ? (
         <>
           <p className={`about-status ${u.error && u.state === 'idle' ? 'warn' : ''}`} aria-live="polite">{statusText(u)}</p>

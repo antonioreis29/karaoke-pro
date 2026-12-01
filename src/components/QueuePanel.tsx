@@ -210,10 +210,9 @@ export function QueuePanel() {
                   <span className="grip" title="Arraste para reordenar"><Icon name="grip" size={14} /></span>
                   <span className="pos">{i + 1}</span>
                   <div className="song-main">
-                    <div className="t">{req.singer}{fair && <span className="badge round">R{round}</span>}{req.source === 'phone' && <span className="badge" title="Pedido feito pelo celular">celular</span>}{song?.blocked ? <span className="badge danger" title="Vídeo bloqueado pelo YouTube: troque a música deste pedido">vídeo bloqueado</span> : null}{song?.source === 'youtube' && !song.blocked && song.checked_at ? <span className="badge ok" title="Este vídeo tocou na verificação">verificado</span> : null}</div>
+                    <div className="t">{req.singer}{fair && <span className="badge round">R{round}</span>}{req.source === 'phone' && <span className="badge" title="Pedido feito pelo celular">celular</span>}{song?.blocked ? <span className="badge danger" title="Vídeo bloqueado pelo YouTube: troque a música deste pedido">vídeo bloqueado</span> : null}{song?.source === 'youtube' && !song.blocked && song.checked_at ? <span className="badge ok" title="Este vídeo tocou na verificação">verificado</span> : null}{song?.missing ? <span className="badge danger" title="Arquivo não encontrado: o pendrive ou HD externo pode ter sido desconectado">arquivo ausente</span> : null}</div>
                     <div className="a">
                       {song ? `${song.title}${song.artist ? ` — ${song.artist}` : ''} · ${fmtTime(song.duration)}` : 'Música removida'}
-                      {song?.missing ? <span className="badge danger">ausente</span> : null}
                     </div>
                   </div>
                   <button className="ghost" onClick={() => setState({ dialog: { type: 'request', reqId: req.id } })} title="Editar pedido"><Icon name="edit" size={15} /></button>

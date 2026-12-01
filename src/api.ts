@@ -23,6 +23,14 @@ export interface Bootstrap {
   importStatus: ImportStatus;
 }
 
+export interface BackupInfo {
+  backups: { name: string; kind: 'auto' | 'manual' | 'antes-de-restaurar'; at: number; size: number }[];
+  /** Há uma restauração esperando o app abrir de novo. */
+  pendingRestore: boolean;
+  /** O app acabou de abrir com um backup restaurado. */
+  restored: boolean;
+}
+
 export const api = {
   bootstrap: () => call<Bootstrap>('GET', '/bootstrap'),
   requests: () => call<SingerRequest[]>('GET', '/requests'),
@@ -47,5 +55,9 @@ export const api = {
   phone: () => call<PhoneInfo>('GET', '/phone'),
   alternatives: (songId: number, exclude: string[]) =>
     call<{ ytId: string; title: string; channel: string; thumb: string; duration: number | null; license: string }[]>('GET', `/youtube/alternatives?songId=${songId}&exclude=${encodeURIComponent(exclude.join(','))}`),
+  checkSongs: (ids: number[]) => call<Song[]>('POST', '/songs/check', { ids }),
+  backups: () => call<BackupInfo>('GET', '/backups'),
+  backupNow: () => call<BackupInfo>('POST', '/backups'),
+  restoreBackup: (name: string) => call<BackupInfo>('POST', '/backups/restore', { name }),
   setPhone: (patch: { enabled?: boolean; approval?: boolean; youtube?: boolean; address?: string; regenerate?: boolean }) => call<PhoneInfo>('PUT', '/phone', patch),
 };

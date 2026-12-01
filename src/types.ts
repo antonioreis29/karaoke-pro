@@ -238,6 +238,9 @@ declare global {
       updateStatus(): Promise<UpdateInfo>;
       checkUpdate(): Promise<UpdateInfo>;
       installUpdate(): Promise<boolean>;
+      keepAwake(): Promise<boolean>;
+      relaunch(): Promise<void>;
+      openBackups(): Promise<string>;
       onUpdate(cb: (u: UpdateInfo) => void): () => void;
     };
   }

@@ -65,6 +65,10 @@ O repositório precisa ser público para os apps instalados baixarem as versões
     - Durante as músicas, o QR code também aparece na faixa de baixo da tela do público, ao lado do nome da música e fora do vídeo (as regras do YouTube não permitem nada por cima do player). Dá para desligar em Configurações › Tela do público.
     - Fica desligado por padrão. Na primeira vez, o Windows pode perguntar se o Karaoke Pro pode usar a rede: permita em *Redes privadas*.
     - Os convidados também podem buscar no YouTube (opção na janela *Pedidos*, precisa da chave da API). A busca é feita pelo app, a chave não vai para o celular, e só gasta cota quando a pessoa toca em *Buscar no YouTube*: buscas repetidas vêm do cache. Limites: 1 busca nova a cada 20 s e 15 por dia por celular, 60 por dia somando todos.
+12. **Show sem interrupções**:
+    - *Tela sempre ligada*: enquanto o app está aberto, o Windows não apaga a tela nem suspende o computador por falta de uso do mouse.
+    - *Arquivos da fila*: a cada minuto (e sempre que a fila muda) o app confere se os arquivos de quem está cantando e dos próximos 5 ainda estão no disco. Pendrive ou HD externo desconectado aparece na fila como *arquivo ausente*, com um aviso para o operador, antes da vez do cantor; quando o disco volta, o aviso some sozinho.
+13. **Backup** (Configurações › Backup): o app guarda sozinho uma cópia do catálogo, da fila, do histórico e das configurações uma vez por dia (as últimas 7 ficam guardadas) em `%APPDATA%\karaoke-pro\data\backups`. *Fazer backup agora* cria uma cópia na hora. *Restaurar* volta os dados para o momento da cópia quando o app abrir de novo; os dados de antes ficam guardados como *antes de restaurar*. Os arquivos de música não entram no backup.
 
 Atalhos: `Espaço` play/pause · `S` parar · `N` próximo cantor · `←/→` 5 s · `↑/↓` volume · `P` tela do público · `F11` tela cheia · `Ctrl+F` busca.
 

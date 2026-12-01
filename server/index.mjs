@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { applyPendingRestore, createBackups } from './backup.mjs';
 import { openDb } from './db.mjs';
 import { createLibrary, readZipPair } from './library.mjs';
 import { createPhoneServer, lanAddresses, newPhoneKey, refreshPrimaryAddress } from './phone.mjs';
@@ -107,8 +108,25 @@ const serveBuffer = (req, res, buf, type) =>
 /**
  * @param {{ dataDir: string, port?: number, desktop?: boolean }} opts
  */
+/** O arquivo existe e pode ser lido? Unidades de rede ou discos lentos têm 3 s para responder. */
+function fileReachable(file) {
+  const check = fs.promises.access(file, fs.constants.R_OK).then(() => true, () => false);
+  return Promise.race([check, new Promise((r) => setTimeout(() => r(false), 3000))]);
+}
+
 export async function startServer(opts) {
+  const restored = applyPendingRestore(opts.dataDir); // restauração pedida antes de o app fechar
   const db = openDb(opts.dataDir);
+  const backups = createBackups(db.raw, opts.dataDir);
+  const dailyBackup = () => {
+    try {
+      backups.daily();
+    } catch (e) {
+      console.error('Backup automático falhou:', e.message); // disco cheio, por exemplo: o app continua
+    }
+  };
+  dailyBackup();
+  const backupTimer = setInterval(dailyBackup, 3600_000);
   const library = createLibrary(db);
   library.resumeMetadata();
 
@@ -288,6 +306,39 @@ export async function startServer(opts) {
       }
     }
 
+    // ---- backup do banco
+    if (m === 'GET' && p === '/backups') {
+      return sendJson(res, 200, { backups: backups.list(), pendingRestore: backups.pendingRestore(), restored });
+    }
+    if (m === 'POST' && p === '/backups') {
+      backups.now();
+      return sendJson(res, 200, { backups: backups.list(), pendingRestore: backups.pendingRestore(), restored });
+    }
+    if (m === 'POST' && p === '/backups/restore') {
+      const { name } = await readBody(req);
+      try {
+        backups.restore(name);
+      } catch (e) {
+        throw new HttpError(400, `Não foi possível usar este backup: ${e.message}`);
+      }
+      return sendJson(res, 200, { backups: backups.list(), pendingRestore: true, restored });
+    }
+
+    // ---- arquivos da fila: confere se ainda estão no disco (pendrive ou HD externo desconectado)
+    if (m === 'POST' && p === '/songs/check') {
+      const { ids } = await readBody(req);
+      if (!Array.isArray(ids) || ids.length > 50 || ids.some((x) => !Number.isInteger(x))) throw new HttpError(400, 'Lista inválida');
+      const songs = [];
+      for (const id of ids) {
+        const s = db.getSong(id);
+        if (!s || s.source !== 'local') continue;
+        const gone = !(await fileReachable(s.path)) || (s.cdg_path ? !(await fileReachable(s.cdg_path)) : false);
+        if (!!s.missing !== gone) db.setMissing(s.id, gone);
+        songs.push(db.getSong(id));
+      }
+      return sendJson(res, 200, songs);
+    }
+
     if (m === 'POST' && p === '/requests') {
       const b = await readBody(req);
       const singer = String(b.singer || '').trim().slice(0, 80);
@@ -420,6 +471,7 @@ export async function startServer(opts) {
     // Origem canônica para as duas janelas e para a identificação do player.
     url: `http://localhost:${port}/`,
     close: () => {
+      clearInterval(backupTimer);
       phone.stop();
       server.close();
       server.closeAllConnections?.();

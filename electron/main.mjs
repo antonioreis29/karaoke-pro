@@ -1,5 +1,5 @@
 // Shell desktop: inicia o servidor local, abre a janela do operador e posiciona a tela do público no segundo monitor.
-import { app, BrowserWindow, dialog, ipcMain, Menu, screen, session, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, powerSaveBlocker, screen, session, shell } from 'electron';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import updaterPkg from 'electron-updater';
@@ -231,6 +231,19 @@ ipcMain.handle('kp:update-install', () => {
   return true;
 });
 
+// ---------------------------------------------------------------- show sem interrupções
+// Enquanto o app está aberto, o Windows não apaga a tela nem suspende o computador por falta de uso do mouse:
+// numa noite de karaokê a tela do público fica horas sem ninguém mexer no computador.
+let awakeId = null;
+ipcMain.handle('kp:keep-awake', () => awakeId != null && powerSaveBlocker.isStarted(awakeId));
+
+// Restaurar um backup termina ao abrir o app de novo
+ipcMain.handle('kp:relaunch', () => {
+  app.relaunch();
+  setImmediate(() => app.quit());
+});
+ipcMain.handle('kp:open-backups', () => shell.openPath(path.join(app.getPath('userData'), 'data', 'backups')));
+
 app.on('second-instance', () => {
   if (operator) {
     if (operator.isMinimized()) operator.restore();
@@ -262,6 +275,7 @@ app.whenReady().then(async () => {
     });
     createOperatorWindow();
     startAutoUpdate();
+    awakeId = powerSaveBlocker.start('prevent-display-sleep');
   } catch (e) {
     dialog.showErrorBox('Karaoke Pro', `Não foi possível iniciar: ${e.message}`);
     app.quit();

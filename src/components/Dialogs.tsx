@@ -6,6 +6,7 @@ import { setPhone } from '../phone';
 import { confirmDialog, fail, fmtTime, getState, setSongs, setState, toast, updateSettings, upsertSong, useApp } from '../store';
 import { fmtLabel } from './LibraryPanel';
 import { Icon } from './icons';
+import { BackupSection } from './BackupSection';
 import { ScoreSettings } from './ScoreSettings';
 import { AboutSection } from './UpdateBadge';
 import { YouTubeAccount } from './YouTubeAccount';
@@ -332,6 +333,9 @@ function SettingsDialog() {
           <span><kbd>←</kbd><kbd>→</kbd> Voltar / avançar 5 s</span><span><kbd>↑</kbd><kbd>↓</kbd> Volume geral</span>
           <span><kbd>P</kbd> Tela do público</span><span><kbd>F11</kbd> Tela cheia</span><span><kbd>Ctrl</kbd><kbd>F</kbd> Buscar</span>
         </div>
+
+        <h3>Backup</h3>
+        <BackupSection />
 
         <h3>Sobre</h3>
         <AboutSection />

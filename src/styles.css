@@ -52,6 +52,14 @@ button:disabled { cursor: default; opacity: 0.4; }
 .topbar-status { flex: 1; display: flex; justify-content: center; }
 .pill { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 99px; background: var(--raised); color: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums; }
 .score-chip { flex: none; min-width: 34px; padding: 3px 8px; border-radius: 99px; background: var(--accent); color: var(--on-accent); font-weight: 800; font-size: 12px; text-align: center; font-variant-numeric: tabular-nums; }
+.backup { display: flex; flex-direction: column; gap: 8px; }
+.backup-list { display: flex; flex-direction: column; max-height: 190px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; }
+.backup-list > .hint { padding: 10px 12px; }
+.backup-row { display: flex; align-items: center; gap: 12px; padding: 6px 8px 6px 12px; border-bottom: 1px solid var(--line); }
+.backup-row:last-child { border-bottom: 0; }
+.backup-when { font-size: 13px; font-variant-numeric: tabular-nums; }
+.backup-kind { flex: 1; font-size: 12px; color: var(--dim); }
+.backup-pending { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--raised); color: var(--warn); font-size: 13px; }
 .about { display: flex; flex-direction: column; gap: 8px; }
 .about-version { font-size: 14px; color: var(--dim); }
 .about-version b { color: var(--text); }
