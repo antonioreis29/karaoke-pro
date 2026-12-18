@@ -9,7 +9,7 @@ import { applyPendingRestore, createBackups } from './backup.mjs';
 import { openDb } from './db.mjs';
 import { createLibrary, readZipPair } from './library.mjs';
 import { createPhoneServer, lanAddresses, newPhoneKey, refreshPrimaryAddress } from './phone.mjs';
-import { createYouTubeSearch, QuotaError, splitVideoTitle } from './youtube.mjs';
+import { CACHE_TTL, createYouTubeSearch, QuotaError, splitVideoTitle } from './youtube.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.resolve(__dirname, '..', 'dist');
@@ -136,7 +136,11 @@ export async function startServer(opts) {
     get referer() {
       return `http://localhost:${port}/`;
     },
+    channelHints: () => db.youtubeChannelHints(),
+    // buscas guardadas no banco: valem por 14 dias, mesmo depois de fechar o app
+    store: { get: (k) => db.ytCacheGet(k), set: (k, results) => db.ytCacheSet(k, results) },
   });
+  db.ytCachePrune(CACHE_TTL);
   /** Cria (ou reaproveita) a referência de um vídeo do YouTube no catálogo. */
   const upsertYouTubeSong = (b) => {
     const key = `yt:${b.ytId}`;
@@ -259,6 +263,22 @@ export async function startServer(opts) {
       const b = await readBody(req);
       if (typeof b.ytId !== 'string' || !/^[\w-]{11}$/.test(b.ytId)) throw new HttpError(400, 'ID de vídeo inválido');
       return sendJson(res, 200, upsertYouTubeSong(b));
+    }
+    // busca da aba Online: passa pela mesma memória e curadoria da busca dos celulares
+    if (m === 'GET' && p === '/youtube/search') {
+      const st = db.getSettings();
+      if (!st.ytApiKey) throw new HttpError(400, 'Informe a chave da YouTube Data API v3 nas configurações');
+      const query = String(url.searchParams.get('q') || '').trim().slice(0, 100);
+      if (query.length < 2) throw new HttpError(400, 'Digite o nome da música ou do artista');
+      const ccOnly = url.searchParams.get('cc') === '1';
+      const lang = st.ytLanguage || 'pt';
+      const fromCache = !!yt.cached(query, lang, ccOnly);
+      try {
+        const results = await yt.search({ apiKey: st.ytApiKey, query, lang, ccOnly });
+        return sendJson(res, 200, { results, fromCache, searchesToday: yt.searchesToday, saved: db.ytCacheCount() });
+      } catch (e) {
+        throw new HttpError(e instanceof QuotaError ? 429 : 502, e.message);
+      }
     }
     if (m === 'GET' && p === '/youtube/alternatives') {
       const song = db.getSong(Number(url.searchParams.get('songId')));

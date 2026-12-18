@@ -291,7 +291,8 @@ function SettingsDialog() {
         </p>
 
         <h3>Reprodução</h3>
-        <label className="check"><input type="checkbox" checked={s.autoAdvance} onChange={(e) => updateSettings({ autoAdvance: e.target.checked })} /> Iniciar o próximo cantor automaticamente ao fim da música</label>
+        <label className="check"><input type="checkbox" checked={s.autoAdvance} onChange={(e) => updateSettings({ autoAdvance: e.target.checked })} /> Iniciar o próximo cantor automaticamente (ao fim de cada música e quando chega um pedido com o palco livre)</label>
+        <p className="hint">Para a noite rodar sem operador, desligue também a aprovação em Pedidos: pedidos aguardando aprovação só entram na fila quando alguém aceita.</p>
         <label className="inline">
           Contagem antes do próximo cantor (sem vinheta)
           <input type="number" min={3} max={120} value={s.autoDelay} onChange={(e) => updateSettings({ autoDelay: Math.min(120, Math.max(3, +e.target.value || 10)) })} /> segundos

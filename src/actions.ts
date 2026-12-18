@@ -1,7 +1,7 @@
 // Ações do operador que combinam API, confirmações e motor de reprodução.
 import { api } from './api';
 import { playNext, playRequest } from './player/engine';
-import { splitVideoTitle, type YtResult } from './player/youtube';
+import { splitVideoTitle, type YtResult } from './player/ytsearch';
 import { confirmDialog, fail, getState, setState, toast, upsertSong } from './store';
 import type { Song } from './types';
 

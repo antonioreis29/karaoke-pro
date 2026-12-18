@@ -87,7 +87,10 @@ Atalhos: `Espaço` play/pause · `S` parar · `N` próximo cantor · `←/→` 5
 
 - Pesquisa pela YouTube Data API v3 e reprodução pelo player oficial incorporado (IFrame Player API). Nada é baixado; o catálogo guarda apenas a referência do vídeo.
 - Anúncios e restrições do YouTube são mantidos. Vídeos podem sair do ar ou ter a incorporação bloqueada pelo dono.
-- A cota gratuita padrão permite cerca de 99 pesquisas por dia; resultados repetidos vêm do cache em memória.
+- A cota gratuita padrão permite cerca de 99 pesquisas novas por dia, somando a aba Online e os celulares. Para mais, peça aumento de cota ao Google pelo formulário oficial *YouTube API Services — Audit and Quota Extension*.
+- **Memória de buscas**: cada busca feita no YouTube fica guardada por 14 dias no banco do app (também depois de fechá-lo) e vale para a aba Online e para os celulares. Repetir a busca, mesmo com acentos ou maiúsculas diferentes, não gasta cota nem conta no limite dos celulares. A aba Online informa se a busca veio da memória ou gastou cota.
+- **Catálogo primeiro**: ao digitar na aba Online, as músicas que já estão no catálogo (arquivos e vídeos do YouTube já pedidos) aparecem em *Já no catálogo · não gasta cota*; só *Buscar* vai ao YouTube. No celular, a busca também mostra primeiro as músicas do DJ, e o YouTube só é consultado quando a pessoa toca em *Buscar no YouTube*.
+- **Curadoria** (a mesma na aba Online e nos celulares, em `server/curation.mjs`): karaokê, playback e instrumental primeiro; vídeos "com letra" sem karaokê (em geral a gravação original, com voz) e versões ao vivo, covers, aulas e reações vão para o fim; Shorts e vídeos com menos de 1:30 ou mais de 9 min saem. Canais de karaokê e canais cujos vídeos já tocaram bem no app sobem; visualizações só desempatam. A melhor versão de cada música vem primeiro e as outras versões depois.
 - Um vídeo do YouTube toca em um único player: na tela do público quando ela está aberta, senão na prévia do operador.
 - O filtro *Só Creative Commons* usa a licença informada pelo próprio YouTube (CC BY).
 - **Vídeos bloqueados** (o dono não deixa tocar fora do YouTube, erro 101/150, ou vídeo removido):

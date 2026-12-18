@@ -2,7 +2,7 @@
 // carregar, tocar, detectar o término e manter a tela do público sincronizada.
 import { api, cdgUrl, mediaUrl } from '../api';
 import { fail, getState, IDLE_PLAYBACK, orderedWaiting, setPlayback, setState, subscribe, toast, upsertSong } from '../store';
-import { VIDEO_FORMATS, type AudienceState, type PlayMode, type ShownScore, type Song, type SyncMessage } from '../types';
+import { VIDEO_FORMATS, type AudienceState, type PlayMode, type ShownScore, type SingerRequest, type Song, type SyncMessage } from '../types';
 import { CdgPlayer, loadCdg } from './cdg';
 import { jingle } from './jingle';
 import { finishScore, startScore, stopScore } from './score';
@@ -140,9 +140,18 @@ async function onEnded() {
   } catch (e) {
     fail(e);
   }
+  scheduleNext();
+}
+
+/**
+ * Avanço automático: com o palco livre, chama o próximo cantor da fila (direto na vinheta, ou depois da
+ * contagem). Usado ao fim de cada música e quando chega um pedido com o palco livre e a fila vazia.
+ */
+function scheduleNext() {
   const s = getState();
   const next = orderedWaiting(s.requests, s.settings.fairRotation)[0];
   if (!s.settings.autoAdvance || !next) return;
+  if (s.playback.mode !== 'idle' || s.playback.countdown != null) return;
   const scoring = shownScore != null && shownScore.until > Date.now();
   if (s.settings.vinheta && !scoring) return void playNext().catch(fail); // a vinheta já faz a transição
   // com nota na tela, o próximo cantor espera a plateia ver a nota
@@ -333,6 +342,24 @@ function publish() {
   });
 }
 subscribe(publish);
+// Pedido chegando com o palco livre e a fila vazia (pelo celular, aprovado pelo operador ou cadastrado à mão):
+// com o avanço automático ligado, o cantor é chamado sem ninguém precisar dar play.
+// Só conta um pedido novo (ou recém-aprovado) entrando numa fila vazia. Não contam: abrir o app com gente
+// na fila, parar uma música, nem um cantor que volta para a fila porque a música falhou (senão o app
+// tentaria a mesma música quebrada sem parar).
+let seenRequests: SingerRequest[] | null = null;
+let statusBefore = new Map<number, string>();
+subscribe(() => {
+  const s = getState();
+  if (!s.ready || s.requests === seenRequests) return;
+  const first = seenRequests == null;
+  seenRequests = s.requests;
+  const queueWasEmpty = ![...statusBefore.values()].includes('waiting');
+  const arrived = s.requests.some((r) => r.status === 'waiting' && (!statusBefore.has(r.id) || statusBefore.get(r.id) === 'pending'));
+  statusBefore = new Map(s.requests.map((r) => [r.id, r.status]));
+  if (!first && queueWasEmpty && arrived) queueMicrotask(scheduleNext);
+});
+
 // desligar o avanço automático cancela uma contagem em andamento
 subscribe(() => {
   const s = getState();

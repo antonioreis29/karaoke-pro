@@ -183,7 +183,7 @@ export function PlayerPanel() {
           <b>{Math.round(pb.rate * 100)}%</b>
         </label>
         <div className="mixer-toggles">
-          <label className="check" title="Ao terminar uma música, inicia o próximo cantor após a contagem">
+          <label className="check" title="Chama o próximo cantor sozinho: ao terminar uma música e quando chega um pedido com o palco livre">
             <input type="checkbox" checked={settings.autoAdvance} onChange={(e) => updateSettings({ autoAdvance: e.target.checked })} /> Avanço automático
           </label>
           <span className="hint">Espaço · ←/→ · ↑/↓ · S · N · P</span>

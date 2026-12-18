@@ -43,6 +43,12 @@ CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
+-- memória das buscas no YouTube: buscas repetidas não gastam a cota da API
+CREATE TABLE IF NOT EXISTS yt_cache (
+  key TEXT PRIMARY KEY,
+  at INTEGER NOT NULL,
+  results TEXT NOT NULL
+);
 `;
 
 export function normKey(artist, title) {
@@ -96,6 +102,31 @@ export function openDb(dataDir) {
     allSongs: () => q('SELECT * FROM songs ORDER BY artist COLLATE NOCASE, title COLLATE NOCASE').all(),
     getSong: (id) => q('SELECT * FROM songs WHERE id=?').get(id),
     getSongByPath: (p) => q('SELECT * FROM songs WHERE path=?').get(p),
+    // ---- memória das buscas no YouTube
+    ytCacheGet(key) {
+      const r = q('SELECT at, results FROM yt_cache WHERE key=?').get(key);
+      if (!r) return null;
+      try {
+        return { at: r.at, results: JSON.parse(r.results) };
+      } catch {
+        return null;
+      }
+    },
+    ytCacheSet: (key, results) => q('INSERT OR REPLACE INTO yt_cache (key, at, results) VALUES (?,?,?)').run(key, Date.now(), JSON.stringify(results)),
+    /** Apaga buscas vencidas e, se passar do limite, as mais antigas. */
+    ytCachePrune(maxAgeMs, maxRows = 3000) {
+      q('DELETE FROM yt_cache WHERE at < ?').run(Date.now() - maxAgeMs);
+      q('DELETE FROM yt_cache WHERE key NOT IN (SELECT key FROM yt_cache ORDER BY at DESC LIMIT ?)').run(maxRows);
+    },
+    ytCacheCount: () => q('SELECT COUNT(*) AS n FROM yt_cache').get().n,
+
+    /** Canais do YouTube cujos vídeos já tocaram bem no app (good) ou foram bloqueados (bad), para a curadoria. */
+    youtubeChannelHints() {
+      const rows = q("SELECT channel, blocked, checked_at FROM songs WHERE source='youtube' AND channel IS NOT NULL AND channel<>''").all();
+      const good = new Set(rows.filter((r) => !r.blocked && r.checked_at).map((r) => r.channel));
+      const bad = new Set(rows.filter((r) => r.blocked && !good.has(r.channel)).map((r) => r.channel));
+      return { good: [...good], bad: [...bad] };
+    },
     blockedYtIds: () => new Set(q("SELECT yt_id FROM songs WHERE source='youtube' AND blocked=1").all().map((r) => r.yt_id)),
     insertSong(s) {
       const r = q(

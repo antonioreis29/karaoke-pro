@@ -23,6 +23,16 @@ export interface Bootstrap {
   importStatus: ImportStatus;
 }
 
+export interface YtSearchResponse {
+  results: { ytId: string; title: string; channel: string; thumb: string; duration: number | null; license: string }[];
+  /** Veio da memória de buscas: não gastou cota. */
+  fromCache: boolean;
+  /** Buscas novas no YouTube hoje (aba Online + celulares). */
+  searchesToday: number;
+  /** Buscas guardadas na memória. */
+  saved: number;
+}
+
 export interface BackupInfo {
   backups: { name: string; kind: 'auto' | 'manual' | 'antes-de-restaurar'; at: number; size: number }[];
   /** Há uma restauração esperando o app abrir de novo. */
@@ -55,6 +65,7 @@ export const api = {
   phone: () => call<PhoneInfo>('GET', '/phone'),
   alternatives: (songId: number, exclude: string[]) =>
     call<{ ytId: string; title: string; channel: string; thumb: string; duration: number | null; license: string }[]>('GET', `/youtube/alternatives?songId=${songId}&exclude=${encodeURIComponent(exclude.join(','))}`),
+  ytSearch: (q: string, ccOnly: boolean) => call<YtSearchResponse>('GET', `/youtube/search?q=${encodeURIComponent(q)}${ccOnly ? '&cc=1' : ''}`),
   checkSongs: (ids: number[]) => call<Song[]>('POST', '/songs/check', { ids }),
   backups: () => call<BackupInfo>('GET', '/backups'),
   backupNow: () => call<BackupInfo>('POST', '/backups'),
